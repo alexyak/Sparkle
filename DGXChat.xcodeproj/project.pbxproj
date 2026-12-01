@@ -328,6 +328,8 @@
 					"@executable_path/Frameworks",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = dev.alexyak.DGXChat;
+				PRODUCT_MODULE_NAME = DGXChat;
+				PRODUCT_NAME = Sparkle;
 				SDKROOT = auto;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
 				SUPPORTS_MACCATALYST = NO;
@@ -477,6 +479,8 @@
 					"@executable_path/Frameworks",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = dev.alexyak.DGXChat;
+				PRODUCT_MODULE_NAME = DGXChat;
+				PRODUCT_NAME = Sparkle;
 				SDKROOT = auto;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
 				SUPPORTS_MACCATALYST = NO;

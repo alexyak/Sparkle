@@ -14,6 +14,7 @@ struct MessageBubble: View {
     /// revealed in chunks (messages loaded from history appear instantly).
     @State private var sawStreaming = false
     @State private var backgroundOn = true
+    @State private var selectingText = false
 
     /// Only the final answer that just finished streaming is revealed, once.
     /// Intermediate tool-call messages and anything shown again later (older
@@ -89,6 +90,16 @@ struct MessageBubble: View {
                                     .animation(.easeOut(duration: 0.4), value: backgroundOn)
                             }
                             .onAppear { backgroundOn = true }
+                            // SwiftUI selection can't span separate blocks on iOS,
+                            // so offer the whole answer as one selectable text.
+                            .contextMenu {
+                                Button("Select Text", systemImage: "selection.pin.in.out") {
+                                    selectingText = true
+                                }
+                            }
+                            .sheet(isPresented: $selectingText) {
+                                SelectableTextSheet(text: message.content)
+                            }
                     }
                 }
                 .onChange(of: streaming, initial: true) { _, isStreaming in
@@ -268,6 +279,33 @@ struct TextShimmerModifier: ViewModifier {
         } else {
             content
         }
+    }
+}
+
+/// The whole answer as a single text, so a selection can span paragraphs.
+private struct SelectableTextSheet: View {
+    let text: String
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                Text(text)
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding()
+            }
+            .navigationTitle("Select Text")
+            .inlineNavigationTitle()
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
+        }
+        #if os(macOS)
+        .frame(minWidth: 480, minHeight: 400)
+        #endif
     }
 }
 

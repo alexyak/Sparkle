@@ -250,7 +250,7 @@ final class ChatViewModel {
                 // The app is about to be suspended mid-reply; let the user know.
                 NotificationService.notifyIfBackgrounded(
                     title: "Reply interrupted",
-                    body: "Background time ran out. Open DGXChat to continue.")
+                    body: "Background time ran out. Open Sparkle to continue.")
                 self?.endBackgroundExecution()
             }
         }

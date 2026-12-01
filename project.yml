@@ -43,6 +43,10 @@ targets:
           - UIInterfaceOrientationLandscapeRight
     settings:
       base:
+        # The app is named Sparkle; the Swift module keeps its original name
+        # because the code refers to it (e.g. `DGXChat.Tool`).
+        PRODUCT_NAME: Sparkle
+        PRODUCT_MODULE_NAME: DGXChat
         TARGETED_DEVICE_FAMILY: "1,2"
         CODE_SIGN_STYLE: Automatic
         DEVELOPMENT_TEAM: ZZ677HHXGU

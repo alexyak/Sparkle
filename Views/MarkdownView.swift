@@ -26,52 +26,22 @@ struct MarkdownView: View {
         for count in counts { starts.append(running); running += count }
         let visibleUnits = revealInChunks && !revealFinished ? revealedCount : totalUnits
         return VStack(alignment: .leading, spacing: 8) {
-            ForEach(Array(blocks.enumerated()), id: \.offset) { index, block in
+            ForEach(Array(Self.segments(of: blocks).enumerated()), id: \.offset) { _, range in
                 // Every block is laid out from the start, so the height is
                 // final and nothing shifts; steps only fade the opacity in.
-                let start = starts[index]
+                let block = blocks[range.lowerBound]
+                let start = starts[range.lowerBound]
                 let shown = max(0, visibleUnits - start)
                 Group {
                 switch block {
-                case .heading(let level, let content):
-                    InlineText(content)
-                        .font(headingFont(level))
-                        .padding(.vertical, level <= 2 ? 4 : 0)
-                case .paragraph(let content):
-                    InlineText(content)
+                case .heading, .paragraph, .bulletList, .numberedList, .blockquote:
+                    // Consecutive text blocks form one Text, so a selection
+                    // can span paragraphs, headings, and lists.
+                    textRun(blocks[range])
                         .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 case .codeBlock(let language, let code):
                     CodeBlockView(language: language, code: code)
-                case .bulletList(let items):
-                    VStack(alignment: .leading, spacing: 4) {
-                        ForEach(Array(items.enumerated()), id: \.offset) { itemIndex, item in
-                            HStack(alignment: .top, spacing: 8) {
-                                Text("•").foregroundStyle(.secondary)
-                                InlineText(item).fixedSize(horizontal: false, vertical: true)
-                            }
-                            .opacity(itemIndex < shown ? 1 : 0)
-                        }
-                    }
-                case .numberedList(let items):
-                    VStack(alignment: .leading, spacing: 4) {
-                        ForEach(Array(items.enumerated()), id: \.offset) { itemIndex, item in
-                            HStack(alignment: .top, spacing: 8) {
-                                Text("\(itemIndex + 1).").foregroundStyle(.secondary)
-                                InlineText(item).fixedSize(horizontal: false, vertical: true)
-                            }
-                            .opacity(itemIndex < shown ? 1 : 0)
-                        }
-                    }
-                case .blockquote(let content):
-                    HStack(alignment: .top, spacing: 10) {
-                        RoundedRectangle(cornerRadius: 2)
-                            .fill(Color.secondary.opacity(0.4))
-                            .frame(width: 3)
-                        InlineText(content)
-                            .foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .padding(.vertical, 2)
                 case .rule:
                     Divider()
                 case .table(let header, let rows, let alignments):
@@ -80,10 +50,13 @@ struct MarkdownView: View {
                     MarkdownImageView(alt: alt, url: url)
                 }
                 }
-                // Lists fade per item (above); other blocks fade as a whole.
-                .opacity(Self.isList(block) || shown > 0 ? 1 : 0)
+                // Each segment (a text run or a single block) fades as a whole.
+                .opacity(shown > 0 ? 1 : 0)
             }
         }
+        // One selection scope for the whole answer, so any part (even across
+        // paragraphs, lists, and tables) can be selected and copied.
+        .textSelection(.enabled)
         // Soft overlapping fades; no offset/blur, which made the text jump.
         .animation(revealFinished || !revealInChunks ? nil : .easeInOut(duration: 0.45),
                    value: visibleUnits)
@@ -102,11 +75,62 @@ struct MarkdownView: View {
         }
     }
 
-    private static func isList(_ block: Block) -> Bool {
+    private static func isTextBlock(_ block: Block) -> Bool {
         switch block {
-        case .bulletList, .numberedList: return true
+        case .heading, .paragraph, .bulletList, .numberedList, .blockquote: return true
         default: return false
         }
+    }
+
+    /// Index ranges of `blocks`: consecutive text blocks merge into one range,
+    /// every other block stands alone.
+    private static func segments(of blocks: [Block]) -> [Range<Int>] {
+        var result: [Range<Int>] = []
+        var i = 0
+        while i < blocks.count {
+            var end = i + 1
+            if isTextBlock(blocks[i]) {
+                while end < blocks.count, isTextBlock(blocks[end]) { end += 1 }
+            }
+            result.append(i..<end)
+            i = end
+        }
+        return result
+    }
+
+    /// One Text for a run of text blocks, separated by blank lines.
+    private func textRun(_ blocks: ArraySlice<Block>) -> Text {
+        var result = Text("")
+        for (offset, block) in blocks.enumerated() {
+            if offset > 0 { result = Text("\(result)\(Text("\n\n"))") }
+            let piece: Text
+            switch block {
+            case .heading(let level, let content):
+                piece = InlineText.render(InlineParser.parse(content)).font(headingFont(level))
+            case .paragraph(let content):
+                piece = InlineText.render(InlineParser.parse(content))
+            case .bulletList(let items):
+                piece = Self.listText(items) { _ in "•  " }
+            case .numberedList(let items):
+                piece = Self.listText(items) { "\($0 + 1).  " }
+            case .blockquote(let content):
+                piece = InlineText.render(InlineParser.parse(content)).foregroundStyle(.secondary)
+            default:
+                piece = Text("")
+            }
+            result = Text("\(result)\(piece)")
+        }
+        return result
+    }
+
+    private static func listText(_ items: [String], marker: (Int) -> String) -> Text {
+        var result = Text("")
+        for (index, item) in items.enumerated() {
+            if index > 0 { result = Text("\(result)\(Text("\n"))") }
+            let line = Text("\(Text(marker(index)).foregroundStyle(.secondary))\(InlineText.render(InlineParser.parse(item)))")
+            result = Text("\(result)\(line)")
+        }
+        return result
     }
 
     private static func unitCount(_ block: Block) -> Int {
@@ -388,7 +412,7 @@ struct InlineText: View {
 
     /// Builds one Text so selection flows naturally. Bold and italic runs are
     /// parsed again, so a link or code span inside `**…**` still works.
-    private static func render(_ segments: [InlineSegment]) -> Text {
+    static func render(_ segments: [InlineSegment]) -> Text {
         var result = Text("")
         for segment in segments {
             switch segment {
@@ -823,7 +847,6 @@ struct CodeBlockView: View {
             Text(code)
                 .font(.system(.callout, design: .monospaced))
                 .foregroundStyle(.primary)
-                .textSelection(.enabled)
                 .padding(10)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(Color.primary.opacity(0.04))

@@ -334,6 +334,13 @@ struct ChatView: View {
                    state.offsetY > state.contentHeight - state.viewportHeight + 8 {
                     proxy.scrollTo("bottom-anchor", anchor: .bottom)
                 }
+                // Same overshoot while a sent message is pinned to the top
+                // (the estimated heights above it were too tall): the view
+                // is showing empty space past the end, so re-pin the message.
+                if let pinnedID = pinnedMessageID, !isDragging,
+                   state.offsetY > state.contentHeight - state.viewportHeight + 8 {
+                    proxy.scrollTo(pinnedID, anchor: .top)
+                }
                 // Sticky follow intent: reaching the bottom re-arms it, and
                 // only a *user drag* away from the bottom disarms it. (A plain
                 // `atBottom` check can't drive the follow-scroll: when the

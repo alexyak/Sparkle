@@ -16,7 +16,7 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "A186689CA3EB1326B7A7132D"
-               BuildableName = "DGXChat.app"
+               BuildableName = "Sparkle.app"
                ReferencedContainer = "container:DGXChat.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
@@ -45,7 +45,7 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "A186689CA3EB1326B7A7132D"
-            BuildableName = "DGXChat.app"
+            BuildableName = "Sparkle.app"
             ReferencedContainer = "container:DGXChat.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
@@ -61,7 +61,7 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "A186689CA3EB1326B7A7132D"
-            BuildableName = "DGXChat.app"
+            BuildableName = "Sparkle.app"
             ReferencedContainer = "container:DGXChat.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
